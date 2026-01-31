@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>我的頻道表（新高雄 EPG）</title>
+  <style>
+    :root { --bg:#0b0c10; --card:#11131a; --text:#e8eaf0; --muted:#a8afc1; --line:#23273a; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", Arial, sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 60px; }
+    h1 { font-size: 22px; margin: 0 0 10px; }
+    p { margin: 0 0 18px; color: var(--muted); line-height: 1.6; }
+    .bar { display:flex; gap:10px; align-items:center; margin: 12px 0 16px; }
+    input[type="search"] {
+      flex:1; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line);
+      background: var(--card); color: var(--text); outline: none; font-size: 14px;
+    }
+    .count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+    table { width:100%; border-collapse: collapse; }
+    thead th { text-align:left; font-size: 12px; letter-spacing: .02em; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
+    tbody tr:last-child td { border-bottom: none; }
+    .num { width: 90px; color: var(--text); font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .footer { margin-top: 14px; font-size: 12px; color: var(--muted); }
+    .pill { display:inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>我的頻道表</h1>
+    <p>可直接在下方搜尋（支援台數或頻道名稱關鍵字）。資料來源：新高雄 EPG。</p>
+
+    <div class="bar">
+      <input id="q" type="search" placeholder="搜尋：例如 2、BBC、新聞、(HD)..." autocomplete="off" />
+      <div class="count"><span class="pill" id="cnt"></span></div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th class="num">台數</th>
+            <th>頻道名稱</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div class="footer">提示：用 Ctrl/⌘ + F 也能在頁面內搜尋，但上面的搜尋更準。</div>
+  </div>
+
+  <script>
+    const CHANNELS = [{"number": 2, "name": "BBC NEWS(HD)"}, {"number": 3, "name": "公用頻道(NKH)"}, {"number": 4, "name": "新高雄電視台(HD)"}, {"number": 5, "name": "公視兒少台(HD)"}, {"number": 6, "name": "民視(HD)"}, {"number": 7, "name": "人間衛視(HD)"}, {"number": 8, "name": "台視(HD)"}, {"number": 9, "name": "大愛(HD)"}, {"number": 10, "name": "中視(HD)"}, {"number": 11, "name": "霹靂台灣台(HD)"}, {"number": 12, "name": "華視(HD)"}, {"number": 13, "name": "公視(HD)"}, {"number": 14, "name": "公視台語台(HD)"}, {"number": 15, "name": "好消息(HD)"}, {"number": 16, "name": "原住民族電視台(HD)"}, {"number": 17, "name": "客家電視台(HD)"}, {"number": 18, "name": "BBC Earth(HD)"}, {"number": 19, "name": "Discovery(HD)"}, {"number": 20, "name": "旅遊生活(HD)"}, {"number": 21, "name": "動物星球(HD)"}, {"number": 22, "name": "CN卡通(HD)"}, {"number": 23, "name": "尼克兒童頻道(HD)"}, {"number": 24, "name": "優視親子台(HD)"}, {"number": 25, "name": "東森YOYO(HD)"}, {"number": 26, "name": "緯來綜合台(HD)"}, {"number": 27, "name": "八大第一台(HD)"}, {"number": 28, "name": "八大綜合台(HD)"}, {"number": 29, "name": "三立台灣台(HD)"}, {"number": 30, "name": "三立都會台(HD)"}, {"number": 31, "name": "華藝中文台(HD)"}, {"number": 32, "name": "東森綜合台(HD)"}, {"number": 33, "name": "冠軍電視台(HD)"}, {"number": 34, "name": "東森購物2台(HD)"}, {"number": 35, "name": "momo2台(HD)"}, {"number": 36, "name": "中天綜合台(HD)"}, {"number": 37, "name": "東風(HD)"}, {"number": 38, "name": "MUCH TV(HD)"}, {"number": 39, "name": "中天娛樂台(HD)"}, {"number": 40, "name": "東森戲劇台(HD)"}, {"number": 41, "name": "八大戲劇台(HD)"}, {"number": 42, "name": "TVBS歡樂台(HD)"}, {"number": 43, "name": "緯來戲劇台(HD)"}, {"number": 44, "name": "高點電視台(HD)"}, {"number": 45, "name": "JET(HD)"}, {"number": 46, "name": "東森購物3台(HD)"}, {"number": 47, "name": "東森購物1台(HD)"}, {"number": 48, "name": "momo1台(HD)"}, {"number": 49, "name": "壹電視新聞台(HD)"}, {"number": 50, "name": "年代新聞台(HD)"}, {"number": 51, "name": "東森新聞台(HD)"}, {"number": 53, "name": "民視新聞台(HD)"}, {"number": 54, "name": "三立新聞台(HD)"}, {"number": 55, "name": "TVBS新聞台(HD)"}, {"number": 56, "name": "TVBS(HD)"}, {"number": 57, "name": "東森財經新聞台(HD)"}, {"number": 58, "name": "非凡新聞台(HD)"}, {"number": 59, "name": "viva1台(HD)"}, {"number": 60, "name": "東森購物5台(HD)"}, {"number": 61, "name": "CatchPlay電影台(HD)"}, {"number": 62, "name": "東森電影台(HD)"}, {"number": 63, "name": "LS TIME電影台(HD)"}, {"number": 64, "name": "緯來電影台(HD)"}, {"number": 65, "name": "HBO(HD)"}, {"number": 66, "name": "東森洋片台(HD)"}, {"number": 67, "name": "AXN(HD)"}, {"number": 68, "name": "好萊塢電影台(HD)"}, {"number": 69, "name": "amc電影台(HD)"}, {"number": 70, "name": "Cinemax(HD)"}, {"number": 71, "name": "緯來育樂台(HD)"}, {"number": 72, "name": "緯來體育台(HD)"}, {"number": 73, "name": "DAZN 1(HD)"}, {"number": 74, "name": "DAZN 2(HD)"}, {"number": 75, "name": "MOMO綜合台(HD)"}, {"number": 76, "name": "緯來日本台(HD)"}, {"number": 77, "name": "國興衛視(HD)"}, {"number": 78, "name": "八大娛樂台(HD)"}, {"number": 79, "name": "超視(HD)"}, {"number": 80, "name": "CNN(HD)"}, {"number": 81, "name": "台灣藝術台(HD)"}, {"number": 82, "name": "信吉電視台(HD)"}, {"number": 83, "name": "台灣綜合台(HD)"}, {"number": 84, "name": "BBC Lifestyle(HD)"}, {"number": 85, "name": "樂視台(HD)"}, {"number": 86, "name": "鏡電視新聞台(HD)"}, {"number": 87, "name": "非凡商業台(HD)"}, {"number": 88, "name": "天良生活台(HD)"}, {"number": 89, "name": "博斯無限台(HD)"}, {"number": 90, "name": "三立財經新聞台(HD)"}, {"number": 91, "name": "運通財經台(HD)"}, {"number": 92, "name": "全球財經台(HD)"}, {"number": 93, "name": "Z頻道(HD)"}, {"number": 94, "name": "誠心電視台(HD)"}, {"number": 95, "name": "ANIMAX卡通(HD)"}, {"number": 96, "name": "高點育樂台(HD)"}, {"number": 97, "name": "MTV(HD)"}, {"number": 98, "name": "海豚綜合台(HD)"}, {"number": 99, "name": "華藏(HD)"}, {"number": 100, "name": "佛衛慈悲台(HD)"}, {"number": 101, "name": "十方法界(HD)"}, {"number": 102, "name": "華藝台灣台(HD)"}, {"number": 103, "name": "信大電視台(HD)"}, {"number": 104, "name": "好消息二台(HD)"}, {"number": 105, "name": "冠軍夢想台(HD)"}, {"number": 106, "name": "壹電視電影台(HD)"}, {"number": 107, "name": "全大電視台(HD)"}, {"number": 108, "name": "寰宇新聞頻道(HD)"}, {"number": 109, "name": "NHK(HD)"}, {"number": 110, "name": "華視教育體育文化台(HD)"}, {"number": 111, "name": "台灣番薯電視台(HD)"}, {"number": 112, "name": "富立電視台(HD)"}, {"number": 113, "name": "亞洲旅遊台(HD)"}, {"number": 114, "name": "大愛二台(HD)"}, {"number": 115, "name": "新天地民俗台(HD)"}, {"number": 116, "name": "紅豆2台(HD)"}, {"number": 117, "name": "威達超舜生活台(HD)"}, {"number": 118, "name": "天美麗電視台(HD)"}, {"number": 119, "name": "大立電視台(HD)"}, {"number": 120, "name": "彰化生活台(HD)"}, {"number": 121, "name": "三聖電視台(HD)"}, {"number": 122, "name": "壹電視資訊綜合台(HD)"}, {"number": 123, "name": "國會頻道1台(HD)"}, {"number": 124, "name": "國會頻道2台(HD)"}, {"number": 125, "name": "幸福空間居家台(HD)"}, {"number": 126, "name": "Rock Action電影台(HD)"}, {"number": 127, "name": "Global Trekker(HD)"}, {"number": 131, "name": "Channel NewsAsia(HD)"}, {"number": 132, "name": "中台灣生活網(HD)"}, {"number": 133, "name": "寶島文化台(HD)"}, {"number": 150, "name": "華視新聞資訊台(HD)"}, {"number": 151, "name": "民視第一台(HD)"}, {"number": 152, "name": "民視台灣台(HD)"}, {"number": 153, "name": "中視菁采台(HD)"}, {"number": 154, "name": "中視新聞台(HD)"}, {"number": 155, "name": "台視新聞台(HD)"}, {"number": 156, "name": "台視財經台(HD)"}, {"number": 157, "name": "台視綜合台(HD)"}, {"number": 158, "name": "歐洲新聞台"}, {"number": 159, "name": "靖天資訊台(HD)"}, {"number": 160, "name": "靖天日本台(HD)"}, {"number": 161, "name": "TaiwanPlus(HD)"}, {"number": 162, "name": "天天購物台"}, {"number": 201, "name": "DMAX(HD)"}, {"number": 202, "name": "Discovery科學頻道(HD)"}, {"number": 203, "name": "EVE(HD)"}, {"number": 204, "name": "Discovery Asia(HD)"}, {"number": 205, "name": "Arirang TV"}, {"number": 206, "name": "歐洲體育台(HD)"}, {"number": 209, "name": "afn 亞洲美食頻道(HD)"}, {"number": 210, "name": "Travel Channel 旅遊頻道(HD)"}, {"number": 220, "name": "HBO強檔(HD)"}, {"number": 221, "name": "HBO家庭(HD)"}, {"number": 222, "name": "HBO原創(HD)"}, {"number": 223, "name": "HBO HD"}, {"number": 230, "name": "博斯高球一台(HD)"}, {"number": 231, "name": "博斯高球二台(HD)"}, {"number": 232, "name": "博斯運動二台(HD)"}, {"number": 233, "name": "博斯魅力網(HD)"}, {"number": 234, "name": "博斯網球台(HD)"}, {"number": 235, "name": "博斯運動一台(HD)"}, {"number": 238, "name": "梅迪奇藝術頻道(HD)"}];
+
+    const qEl = document.getElementById('q');
+    const rowsEl = document.getElementById('rows');
+    const cntEl = document.getElementById('cnt');
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function render(list) {
+      rowsEl.innerHTML = list.map(ch => `
+        <tr>
+          <td class="num">${ch.number}</td>
+          <td>${escapeHtml(ch.name)}</td>
+        </tr>
+      `).join('');
+      cntEl.textContent = `${list.length} / ${CHANNELS.length}`;
+    }
+
+    function normalize(s) {
+      return (s || '').toString().trim().toLowerCase();
+    }
+
+    function applyFilter() {
+      const q = normalize(qEl.value);
+      if (!q) return render(CHANNELS);
+
+      const out = CHANNELS.filter(ch => {
+        const n = String(ch.number);
+        const name = normalize(ch.name);
+        return n.includes(q) || name.includes(q);
+      });
+      render(out);
+    }
+
+    // simple debounce
+    let t = null;
+    qEl.addEventListener('input', () => {
+      clearTimeout(t);
+      t = setTimeout(applyFilter, 80);
+    });
+
+    // init
+    render(CHANNELS);
+    cntEl.textContent = `${CHANNELS.length} / ${CHANNELS.length}`;
+  </script>
+</body>
+</html>
